@@ -1,10 +1,11 @@
 # VehLog: vehicle data logger and cockpit helper for the MHI2 Java HMI (K3663 only)
 
 Reads vehicle values (never sends any to the car), feeds the cockpit overlay and, if switched on, keeps the
-Audi street name off the cockpit while the CarPlay map is up.
+Audi street name off the cockpit while the CarPlay or Android Auto map is up.
 
 Background, results and safety design: [docs/11](../../docs/11-vehicle-data-logger.md).
-Written for and tested on `MHI2_ER_AU57x_K3663_1` (MU1425, `lsd.jxe` sha1 `2be4758b...`) only.
+Written for and tested on `MHI2_ER_AU57x_K3663_1` (MU1425, `lsd.jxe` sha1 `2be4758b...`) only;
+the Android Auto part of `StreetBlank` was tested on `MHI2_US_AU57x_K3341_1`.
 
 | Folder | What |
 |---|---|
@@ -48,9 +49,9 @@ Also compare `CarViewOption` with the stock class, for example with mib-cluster-
 - `/mnt/persist/vehlog_fuel_state` (`<shown ml> <last car range> <ml behind it>`, 1.1 also reads the two-number file of 1.0): the fuel estimate, so it goes on after a restart
 - `/mnt/persist/vehlog_listen.txt`: what the BAP/ExLAP listener heard (60 min after start, max 300 keys); off while
   `/mnt/persist/vehlog_listen_off` exists
-- while `/mnt/persist/vehlog_street_blank` exists and the CarPlay map is up: the street name the navigation
-  sends to the cluster goes out as a single space (wrapper around the navigation's `DSIKOMONavInfo`), see
-  [docs/13](../../docs/13-cockpit-overlay.md)
+- while `/mnt/persist/vehlog_street_blank` exists and the CarPlay or Android Auto map is up: the street name
+  the navigation sends to the cluster goes out as a single space (wrapper around the navigation's
+  `DSIKOMONavInfo`), see [docs/13](../../docs/13-cockpit-overlay.md)
 - optional TOUCHCURSOR and JOKERBTN re-arm: deletes `/mnt/persist/touchcursor_disabled` /
   `jokerbtn_disabled` after a clean start, at most 3 times in a row (counters `vehlog_tc_rearms`,
   `vehlog_jb_rearms`), see [docs/10](../../docs/10-star-button-and-touchpad-in-carplay.md)

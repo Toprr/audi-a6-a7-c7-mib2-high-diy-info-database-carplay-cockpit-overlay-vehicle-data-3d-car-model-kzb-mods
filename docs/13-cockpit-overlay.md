@@ -5,7 +5,8 @@ right on the road. "Final" means: this is the state we are happy with for now. W
 will update this page if something changes.
 
 > Tested on **one** car: Audi A6 Avant C7.5, `MHI2_ER_AU57x_K3663_1` (MU1425), with mib-cluster-map **v1.2.6**
-> and MIB2-Patcher JOKERBTN + TOUCHCURSOR. It changes the Java HMI start (`lsd.sh`), replaces
+> and MIB2-Patcher JOKERBTN + TOUCHCURSOR. The Android Auto part of the street-label filter was added and
+> tested on `MHI2_US_AU57x_K3341_1` (Android Auto in the cockpit). It changes the Java HMI start (`lsd.sh`), replaces
 > mib-cluster-map's stream player and changes one of mib-cluster-map's setting files. Full M.I.B. backup
 > first, see [docs/00](00-safety.md). The scripts refuse any other `lsd.jxe` and any other player (sha1
 > checks) and keep the originals for the way back.
@@ -30,7 +31,7 @@ itself ("…"). Street names and the odometer are blurred on purpose.*
 | **Fuel box** (right) | Long term consumption `8,7 l/100km` over the estimated fuel left `50 L` with a jerrycan | ✅ in the car |
 | Both boxes | Exactly the same size (126×47), 70 % opaque, 175 px from the left / 180 px from the right edge, 12 px from the bottom | ✅ in the car |
 | **No flicker** | Boxes stay on, also with cruise control (nothing changes for minutes) | ✅ in the car |
-| **Quiet street label** | While the CarPlay map is up, the Audi navigation's street name never reaches the cluster; its bar stays as a small empty box. Without CarPlay (phone flat, Audi nav) everything is as before | ✅ in the car |
+| **Quiet street label** | While the CarPlay or Android Auto map is up, the Audi navigation's street name never reaches the cluster; its bar stays as a small empty box. Without the phone's map (phone flat, Audi nav) everything is as before | ✅ in the car (CarPlay on K3663, Android Auto on K3341) |
 | **CarPlay street name above it** | CarPlay's own blue street name sits just above that empty box instead of on top of it. The map shrinks a little with it, so you still see as much road | ✅ in the car |
 | **Turn card right** | CarPlay's turn card moves away from the traffic sign at the top left, and stays readable | ✅ in the car |
 | **Patch re-arm** | Re-arms VehLog, TOUCHCURSOR and JOKERBTN when their boot guard switched them off after a short start | ✅ |
@@ -88,9 +89,11 @@ itself ("…"). Street names and the odometer are blurred on purpose.*
 - **Street label filter:** the navigation's `ClusterService` asks `DSIKOMOManager.getDSIKOMONavInfo()` for the
   cluster interface every time it sends a street. VehLog hands the manager a thin wrapper
   (`setDSIKOMONavInfo`, the same public call the navigation's own Activator uses). It passes **every** call
-  through unchanged, except `setCurrentStreet` / `setTurnToStreet` while the CarPlay map is up (mib-cluster-map
-  writes `streaming` to `/tmp/mibr-carplay111.state`): those go out as a single space. When CarPlay goes away,
-  the last real street is sent again at once. If the navigation replaces the interface, VehLog puts the
+  through unchanged, except `setCurrentStreet` / `setTurnToStreet` while the CarPlay or Android Auto map is
+  up: those go out as a single space. CarPlay is seen by mib-cluster-map writing `streaming` to
+  `/tmp/mibr-carplay111.state`; Android Auto does not write that file, so VehLog also checks `/proc/<pid>/exefile`
+  for mib-cluster-map's `stream-player` process (the same check gal's hook uses). When the phone's map goes
+  away, the last real street is sent again at once. If the navigation replaces the interface, VehLog puts the
   wrapper back within 3 s; if wrapping is not possible, it falls back to sending a blank right after each
   street change.
 - **CarPlay's street name above the empty bar:** mib-cluster-map tells the iPhone a "safe area" (the part of
