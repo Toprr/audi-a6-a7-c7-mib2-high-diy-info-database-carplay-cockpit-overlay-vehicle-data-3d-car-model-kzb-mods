@@ -7,7 +7,7 @@ anything that draws, we wanted to know **which values the MMI actually gets**. S
 > **Update:** the cockpit overlay built on this (speed, consumption, fuel, quiet street label) now works in
 > the car. How to use it: **[docs/13](13-cockpit-overlay.md)**. Since 0.8, VehLog is no longer purely
 > read-only: its optional street filter (switch `street_blank.txt`) changes the street name the navigation
-> sends to the cluster while the CarPlay map is up. Vehicle values are still only read.
+> sends to the cluster while the CarPlay or Android Auto map is up. Vehicle values are still only read.
 
 > Tested on **one** car: Audi A6 Avant C7.5, `MHI2_ER_AU57x_K3663_1` (MU1425), together with mib-cluster-map
 > v1.2.6 and MIB2-Patcher JOKERBTN + TOUCHCURSOR. VehLog changes the Java HMI start (`lsd.sh` boot classpath).

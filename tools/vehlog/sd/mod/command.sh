@@ -159,8 +159,8 @@ if [ -f "$VOLUME/vehlog/carplay_card.txt" ]; then
 	esac
 	mount -ur /net/mmx/mnt/app 2> /dev/null
 fi
-# 3d. Street name on the cockpit while CarPlay is up: vehlog/street_blank.txt = on|off
-#     (VehLog 0.6 then sends a blank street name; without CarPlay nothing changes)
+# 3d. Street name on the cockpit while CarPlay or Android Auto is up: vehlog/street_blank.txt = on|off
+#     (VehLog 0.6 then sends a blank street name; without the phone map nothing changes)
 if [ -f "$VOLUME/vehlog/street_blank.txt" ]; then
 	sb=$(word_of "$VOLUME/vehlog/street_blank.txt")
 	case "$sb" in
@@ -168,8 +168,8 @@ if [ -f "$VOLUME/vehlog/street_blank.txt" ]; then
 		off|off?) sb=off ;;
 	esac
 	case "$sb" in
-		on) : > /net/mmx/mnt/persist/vehlog_street_blank 2> /dev/null && note "== street name blank with CarPlay: on (active within a few seconds)" ;;
-		off) rm -f /net/mmx/mnt/persist/vehlog_street_blank && note "== street name blank with CarPlay: off" ;;
+		on) : > /net/mmx/mnt/persist/vehlog_street_blank 2> /dev/null && note "== street name blank with CarPlay / Android Auto: on (active within a few seconds)" ;;
+		off) rm -f /net/mmx/mnt/persist/vehlog_street_blank && note "== street name blank with CarPlay / Android Auto: off" ;;
 		*) note "== street_blank.txt: '$sb' not understood (on or off)" ;;
 	esac
 fi

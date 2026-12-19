@@ -42,6 +42,28 @@ public class FilterTest {
         Class<?> sb = Class.forName("local.vehlog.StreetBlank");
         Method start = sb.getDeclaredMethod("start", org.osgi.framework.BundleContext.class); start.setAccessible(true);
         Method stats = sb.getDeclaredMethod("stats"); stats.setAccessible(true);
+        // Android Auto: the stream-player process is what says the map is up.
+        Method isExe = sb.getDeclaredMethod("isPlayerExe", String.class); isExe.setAccessible(true);
+        check("AA player exe: /mnt/app/navigation/stream-player",
+              ((Boolean) isExe.invoke(null, "/mnt/app/navigation/stream-player")).booleanValue());
+        check("AA player exe: bare stream-player",
+              ((Boolean) isExe.invoke(null, "stream-player")).booleanValue());
+        check("AA player exe: mibdash wrapper ignored",
+              !((Boolean) isExe.invoke(null, "/mnt/app/navigation/mibdash/stream-player")).booleanValue());
+        check("AA player exe: other executable ignored",
+              !((Boolean) isExe.invoke(null, "/mnt/app/navigation/vehlog")).booleanValue());
+        Method player = sb.getDeclaredMethod("playerRunning", File.class); player.setAccessible(true);
+        File fakeProc = new File(System.getProperty("java.io.tmpdir"), "vehlog-proc-" + System.nanoTime());
+        File pid = new File(fakeProc, "123"); pid.mkdirs();
+        File nonPid = new File(fakeProc, "self"); nonPid.mkdirs();
+        File exe = new File(pid, "exefile");
+        FileWriter w = new FileWriter(exe); w.write("/mnt/app/navigation/stream-player\n"); w.close();
+        check("AA player in /proc: map up",
+              ((Boolean) player.invoke(null, fakeProc)).booleanValue());
+        w = new FileWriter(exe); w.write("/mnt/app/navigation/mibdash/stream-player\n"); w.close();
+        check("AA mibdash only in /proc: not our player",
+              !((Boolean) player.invoke(null, fakeProc)).booleanValue());
+        exe.delete(); pid.delete(); nonPid.delete(); fakeProc.delete();
         check("started", (Boolean) start.invoke(null, bc));
         Thread.sleep(3600);
         DSIKOMONavInfo hmi = mgr.getDSIKOMONavInfo();

@@ -13,20 +13,23 @@ import org.osgi.framework.BundleContext;
 import org.osgi.framework.ServiceReference;
 
 /**
- * While mib-cluster-map shows the CarPlay map in the cockpit, the Audi navigation
- * still sends its current street to the cluster, which draws it as a label at the
- * bottom. This keeps that label as small as it gets (a single space). Without
- * CarPlay nothing changes.
+ * While mib-cluster-map shows the CarPlay or Android Auto map in the cockpit, the
+ * Audi navigation still sends its current street to the cluster, which draws it as
+ * a label at the bottom. This keeps that label as small as it gets (a single
+ * space). Without the phone's map nothing changes.
  *
  * 0.8, filter: the navigation's ClusterService asks its DSIKOMOManager for the
  * cluster interface every time it sends a street. VehLog hands the manager a thin
  * wrapper around the real interface (public setDSIKOMONavInfo, the same call the
  * navigation's own Activator uses). The wrapper passes every call through unchanged,
- * except setCurrentStreet / setTurnToStreet while CarPlay is up: those go out as a
- * blank. So the Audi street never reaches the cluster, instead of being overwritten
- * a moment later (0.6 showed it in between, e.g. "offroad"). When CarPlay goes away
- * the last real street is sent again at once. The wrapper is checked every 3 s and
- * put back if the navigation replaced it.
+ * except setCurrentStreet / setTurnToStreet while the phone's map is up: those go
+ * out as a blank. So the Audi street never reaches the cluster, instead of being
+ * overwritten a moment later (0.6 showed it in between, e.g. "offroad"). When the
+ * map goes away the last real street is sent again at once. The wrapper is checked
+ * every 3 s and put back if the navigation replaced it.
+ *
+ * Android Auto: gal does not write CarPlay's streaming state file, so Android Auto
+ * is seen through mib-cluster-map's stream-player process in /proc instead.
  *
  * 0.6, fallback (only while the wrapper is not in place): the navigation's position
  * description (DSINavigation attribute 29) and turn-to street (21) are triggers; the
@@ -184,7 +187,7 @@ final class StreetBlank implements Runnable, InvocationHandler {
                     lastSwitchRead = now;
                     on = new File(SWITCH).exists();
                 }
-                boolean act = on && carPlayUp();
+                boolean act = on && mapUp();
                 active = act;
                 if (now - lastWrapCheck >= CHECK_MS) {
                     lastWrapCheck = now;
@@ -299,7 +302,7 @@ final class StreetBlank implements Runnable, InvocationHandler {
         }
     }
 
-    /** CarPlay gone or switched off: show the navigation's last street again. */
+    /** The phone's map gone or switched off: show the navigation's last street again. */
     private static void restore() {
         try {
             String s = lastStreet;
@@ -312,10 +315,91 @@ final class StreetBlank implements Runnable, InvocationHandler {
                 k.setTurnToStreet("", "");
                 k.setCurrentStreet(s);
             }
-            VehLog.line("street blank: CarPlay off, street restored");
+            VehLog.line("street blank: map off, street restored");
         } catch (Throwable t) {
             // the navigation sends its next street soon anyway
         }
+    }
+
+    /** mib-cluster-map's player is up: CarPlay's state file or the player process (Android Auto). */
+    private static boolean mapUp() {
+        return carPlayUp() || playerRunning();
+    }
+
+    /**
+     * Android Auto through gal does not write CarPlay's state file. The stream
+     * player runs on this unit while the phone's map is on the cockpit, and
+     * QNX lists its executable as /proc/<pid>/exefile (the same check gal's
+     * hook uses before it kills an orphan player).
+     */
+    private static boolean playerRunning() {
+        return playerRunning(new File("/proc"));
+    }
+
+    /** Testable form: true when any numeric process entry runs the stream player. */
+    static boolean playerRunning(File proc) {
+        try {
+            String[] ids = proc.list();
+            if (ids == null) {
+                return false;
+            }
+            for (int i = 0; i < ids.length; i++) {
+                String id = ids[i];
+                if (id == null || id.length() == 0) {
+                    continue;
+                }
+                boolean digits = true;
+                for (int j = 0; j < id.length(); j++) {
+                    char c = id.charAt(j);
+                    if (c < '0' || c > '9') {
+                        digits = false;
+                        break;
+                    }
+                }
+                if (!digits) {
+                    continue;
+                }
+                if (isPlayerExe(readExe(new File(new File(proc, id), "exefile")))) {
+                    return true;
+                }
+            }
+        } catch (Throwable t) {
+            // no /proc or not readable: only the CarPlay state file can tell
+        }
+        return false;
+    }
+
+    private static String readExe(File file) {
+        try {
+            FileInputStream in = new FileInputStream(file);
+            try {
+                byte[] b = new byte[255];
+                int n = in.read(b);
+                if (n <= 0) {
+                    return "";
+                }
+                int len = 0;
+                while (len < n && b[len] != 0 && b[len] != '\n' && b[len] != '\r') {
+                    len++;
+                }
+                return new String(b, 0, len, "ISO-8859-1");
+            } finally {
+                in.close();
+            }
+        } catch (Throwable t) {
+            return "";
+        }
+    }
+
+    static boolean isPlayerExe(String exe) {
+        if (exe == null) {
+            return false;
+        }
+        String e = exe.trim();
+        if (!e.endsWith("/stream-player") && !e.equals("stream-player")) {
+            return false;
+        }
+        return e.indexOf("mibdash") < 0 && e.indexOf("MIBDash") < 0;
     }
 
     /** mib-cluster-map writes "streaming" while the CarPlay map is on the cockpit. */
